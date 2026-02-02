@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Heldentagebuch To‑Do‑Liste</title>
+  <style>
+    :root {
+      --bg: #222;
+      --bg-light: #333;
+      --accent: #ffcc00;
+      --accent2: #ff6b6b;
+      --text: #f5f5f5;
+      --muted: #aaaaaa;
+      --success: #4caf50;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      background: var(--bg-light);
+      border-radius: 16px;
+      padding: 20px 24px 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.8rem;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .avatar-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-face {
+      font-size: 2.2rem;
+    }
+
+    .avatar-info {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .xp-bar-wrapper {
+      margin-top: 4px;
+      width: 160px;
+      height: 8px;
+      background: #444;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.3s ease;
+    }
+
+    .stress-bar-wrapper {
+      margin-top: 4px;
+      width: 160px;
+      height: 8px;
+      background: #444;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      transition: width 0.3s ease;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input, select, button, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #222;
+      color: var(--text);
+      padding: 8px 10px;
+    }
+
+    input:focus, select:focus, button:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: var(--accent);
+      color: #222;
+      font-weight: 600;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      background: #ffd84d;
+    }
+
+    button.secondary {
+      background: #444;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #555;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #444;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .badge span {
+      color: var(--accent);
+    }
+
+    .task-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .task-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      background: #2b2b2b;
+      border-radius: 10px;
+      border-left: 4px solid #555;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s;
+    }
+
+    .task-item.challenge {
+      border-left-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(255,204,0,0.4);
+    }
+
+    .task-item.mystery {
+      border-left-color: #9c27b0;
+    }
+
+    .task-item.fly-away {
+      transform: translateX(80px) translateY(-20px) rotate(8deg);
+      opacity: 0;
+    }
+
+    .task-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-title {
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-emoji {
+      font-size: 1.1rem;
+    }
+
+    .task-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .priority-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .priority-low {
+      background: rgba(76,175,80,0.2);
+      color: #8bc34a;
+    }
+
+    .priority-medium {
+      background: rgba(255,193,7,0.2);
+      color: #ffeb3b;
+    }
+
+    .priority-high {
+      background: rgba(244,67,54,0.2);
+      color: #ff8a80;
+    }
+
+    .task-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .task-item.done {
+      opacity: 0.7;
+      background: #1f2a1f;
+    }
+
+    .task-item.done .task-title-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-item.done .priority-pill {
+      opacity: 0.6;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 6px;
+      height: 10px;
+      background: var(--accent);
+      top: 50%;
+      left: 50%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .motivation-box {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--accent);
+      min-height: 1.2em;
+    }
+
+    .timer-box {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hero-log {
+      margin-top: 14px;
+    }
+
+    .hero-log textarea {
+      width: 100%;
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .small-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 700px) {
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+      .task-item {
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+      }
+      .task-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>✨ Deine <span>Heldentagebuch</span> To‑Do‑Liste ✨</h1>
+
+  <div class="top-bar">
+    <div class="avatar-box">
+      <div class="avatar-face" id="avatarFace">😐</div>
+      <div>
+        <div class="avatar-info">
+          Level <span id="levelDisplay">1</span> · XP: <span id="xpDisplay">0</span>/100
+        </div>
+        <div class="xp-bar-wrapper">
+          <div class="xp-bar" id="xpBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="avatar-info">
+        Stress‑Barometer: <span id="stressLabel">entspannt</span>
+      </div>
+      <div class="stress-bar-wrapper">
+        <div class="stress-bar" id="stressBar"></div>
+      </div>
+    </div>
+
+    <div class="badge">
+      Tages‑Challenge: <span id="dailyChallengeLabel">wird gewählt…</span>
+    </div>
+  </div>
+
+  <div class="input-row">
+    <input id="taskInput" placeholder="🧹 Zimmer putzen, 📚 lernen, 🧠 Idee notieren …">
+    <select id="prioritySelect">
+      <option value="low">Priorität: niedrig</option>
+      <option value="medium" selected>Priorität: mittel</option>
+      <option value="high">Priorität: hoch</option>
+    </select>
+    <button id="addTaskBtn">Aufgabe hinzufügen</button>
+  </div>
+
+  <div class="controls-row">
+    <button class="secondary" id="sortDateBtn">Sortieren: nach Erstellzeit</button>
+    <button class="secondary" id="sortPriorityBtn">Sortieren: nach Priorität</button>
+    <button class="secondary" id="sortChaosBtn">Chaos‑Modus 🔀</button>
+    <button class="secondary" id="randomTaskBtn">Zufallsaufgabe 🤔</button>
+    <button class="secondary" id="startFocusBtn">Fokus‑Timer ⏱️</button>
+    <button class="secondary" id="exportHeroBtn">Heldentagebuch exportieren 📜</button>
+  </div>
+
+  <div class="small-label">
+    Tipp: Doppelklick auf eine Aufgabe zum Bearbeiten. Mystery‑Task erscheint nach 3 erledigten Aufgaben.
+  </div>
+
+  <ul class="task-list" id="taskList"></ul>
+
+  <div class="motivation-box" id="motivationBox"></div>
+  <div class="timer-box" id="timerBox"></div>
+
+  <div class="hero-log">
+    <div class="small-label">Heldentagebuch‑Text:</div>
+    <textarea id="heroTextarea" placeholder="Hier erscheint deine Story, wenn du sie exportierst …"></textarea>
+  </div>
+</div>
+
+<script>
+  // --- Datenmodell ---
+  let tasks = [];
+  let nextId = 1;
+  let xp = 0;
+  let level = 1;
+  let completedCount = 0;
+  let focusTimer = null;
+  let focusRemaining = 0;
+  let focusInterval = null;
+  let dailyChallengeId = null;
+  let mysteryTaskId = null;
+
+  const motivationQuotes = [
+    "Du hast gerade ein Stück Prokrastinations‑Drache besiegt! 🐉",
+    "Stark! Noch eine Aufgabe weniger im Weg. 💪",
+    "Dein zukünftiges Ich sagt: Danke. 🙏",
+    "XP gesammelt, Zweifel verloren. Weiter so! ✨",
+    "Jede erledigte Aufgabe ist ein kleiner Plot‑Twist in deiner Story. 📖"
+  ];
+
+  // --- DOM‑Elemente ---
+  const taskInput = document.getElementById("taskInput");
+  const prioritySelect = document.getElementById("prioritySelect");
+  const addTaskBtn = document.getElementById("addTaskBtn");
+  const taskList = document.getElementById("taskList");
+  const motivationBox = document.getElementById("motivationBox");
+  const timerBox = document.getElementById("timerBox");
+  const heroTextarea = document.getElementById("heroTextarea");
+
+  const levelDisplay = document.getElementById("levelDisplay");
+  const xpDisplay = document.getElementById("xpDisplay");
+  const xpBar = document.getElementById("xpBar");
+  const avatarFace = document.getElementById("avatarFace");
+  const stressBar = document.getElementById("stressBar");
+  const stressLabel = document.getElementById("stressLabel");
+  const dailyChallengeLabel = document.getElementById("dailyChallengeLabel");
+
+  const sortDateBtn = document.getElementById("sortDateBtn");
+  const sortPriorityBtn = document.getElementById("sortPriorityBtn");
+  const sortChaosBtn = document.getElementById("sortChaosBtn");
+  const randomTaskBtn = document.getElementById("randomTaskBtn");
+  const startFocusBtn = document.getElementById("startFocusBtn");
+  const exportHeroBtn = document.getElementById("exportHeroBtn");
+
+  // --- Hilfsfunktionen ---
+  function extractEmoji(text) {
+    // sehr einfache Emoji‑Erkennung: erstes Zeichen, wenn es kein Buchstabe/Zahl ist
+    if (!text) return { emoji: "", clean: "" };
+    const first = text.trim()[0];
+    if (first && !/[a-zA-Z0-9]/.test(first)) {
+      return { emoji: first, clean: text.trim().slice(1).trim() || text.trim() };
+    }
+    return { emoji: "", clean: text.trim() };
+  }
+
+  function addTask() {
+    const raw = taskInput.value.trim();
+    if (!raw) return;
+
+    const { emoji, clean } = extractEmoji(raw);
+    const priority = prioritySelect.value;
+    const createdAt = Date.now();
+
+    const task = {
+      id: nextId++,
+      title: clean,
+      emoji: emoji,
+      priority,
+      createdAt,
+      done: false,
+      isChallenge: false,
+      isMystery: false
+    };
+
+    tasks.push(task);
+    taskInput.value = "";
+    renderTasks();
+    updateStress();
+    chooseDailyChallenge();
+  }
+
+  function deleteTask(id) {
+    const li = document.querySelector(`.task-item[data-id="${id}"]`);
+    if (li) {
+      li.classList.add("fly-away");
+      setTimeout(() => {
+        tasks = tasks.filter(t => t.id !== id);
+        renderTasks();
+        updateStress();
+        chooseDailyChallenge();
+      }, 200);
+    } else {
+      tasks = tasks.filter(t => t.id !== id);
+      renderTasks();
+      updateStress();
+      chooseDailyChallenge();
+    }
+  }
+
+  function toggleDone(id) {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    task.done = !task.done;
+
+    if (task.done) {
+      completedCount++;
+      const gained = task.isChallenge ? 20 : 10;
+      addXP(gained);
+      showMotivation();
+      spawnConfetti(id);
+      playBeep();
+      checkMysteryTask();
+    } else {
+      completedCount = Math.max(0, completedCount - 1);
+    }
+
+    renderTasks();
+    updateStress();
+  }
+
+  function editTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    const newTitle = prompt("Neuen Titel eingeben:", task.title);
+    if (newTitle === null) return;
+    const { emoji, clean } = extractEmoji(newTitle);
+    task.title = clean;
+    if (emoji) task.emoji = emoji;
+    renderTasks();
+  }
+
+  function changePriority(id, newPriority) {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    task.priority = newPriority;
+    renderTasks();
+    updateStress();
+  }
+
+  function addXP(amount) {
+    xp += amount;
+    while (xp >= 100) {
+      xp -= 100;
+      level++;
+    }
+    updateXPUI();
+  }
+
+  function updateXPUI() {
+    levelDisplay.textContent = level;
+    xpDisplay.textContent = xp;
+    xpBar.style.width = (xp) + "%";
+
+    // Avatar‑Stimmung
+    if (level >= 5) avatarFace.textContent = "🤩";
+    else if (level >= 3) avatarFace.textContent = "😄";
+    else if (completedCount >= 5) avatarFace.textContent = "🙂";
+    else avatarFace.textContent = "😐";
+  }
+
+  function updateStress() {
+    const total = tasks.length;
+    const open = tasks.filter(t => !t.done).length;
+    let ratio = total === 0 ? 0 : (open / total);
+    const percent = Math.round(ratio * 100);
+    stressBar.style.width = percent + "%";
+
+    if (percent === 0) {
+      stressLabel.textContent = "entspannt";
+    } else if (percent < 40) {
+      stressLabel.textContent = "locker";
+    } else if (percent < 70) {
+      stressLabel.textContent = "fokussiert";
+    } else {
+      stressLabel.textContent = "kritisch!";
+    }
+  }
+
+  function showMotivation() {
+    const quote = motivationQuotes[Math.floor(Math.random() * motivationQuotes.length)];
+    motivationBox.textContent = quote;
+  }
+
+  function spawnConfetti(taskId) {
+    const li = document.querySelector(`.task-item[data-id="${taskId}"]`);
+    if (!li) return;
+    for (let i = 0; i < 15; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      const colors = ["#ffcc00", "#ff6b6b", "#4caf50", "#42a5f5", "#e1bee7"];
+      piece.style.background = colors[i % colors.length];
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 40 + Math.random() * 40;
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance;
+      piece.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px)`;
+      piece.style.opacity = "1";
+      li.appendChild(piece);
+      setTimeout(() => {
+        piece.style.transition = "opacity 0.4s ease, transform 0.4s ease";
+        piece.style.opacity = "0";
+        piece.style.transform += " translateY(20px)";
+      }, 10);
+      setTimeout(() => piece.remove(), 500);
+    }
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = 880;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch (e) {
+      // falls AudioContext nicht erlaubt ist, einfach ignorieren
+    }
+  }
+
+  function chooseDailyChallenge() {
+    if (tasks.length === 0) {
+      dailyChallengeId = null;
+      dailyChallengeLabel.textContent = "keine Aufgaben";
+      return;
+    }
+    // einfache Logik: jeden Tag basierend auf Datum eine Aufgabe wählen
+    const today = new Date().toDateString();
+    const seed = today.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+    const index = seed % tasks.length;
+    dailyChallengeId = tasks[index].id;
+    tasks.forEach(t => t.isChallenge = (t.id === dailyChallengeId));
+    const challengeTask = tasks.find(t => t.id === dailyChallengeId);
+    dailyChallengeLabel.textContent = challengeTask ? challengeTask.title : "wird gewählt…";
+    renderTasks();
+  }
+
+  function checkMysteryTask() {
+    if (!mysteryTaskId && completedCount >= 3) {
+      // erste offene Aufgabe wird Mystery‑Task
+      const open = tasks.filter(t => !t.done);
+      if (open.length > 0) {
+        const t = open[0];
+        t.isMystery = true;
+        mysteryTaskId = t.id;
+        renderTasks();
+      }
+    }
+  }
+
+  function sortByDate() {
+    tasks.sort((a, b) => a.createdAt - b.createdAt);
+    renderTasks();
+  }
+
+  function sortByPriority() {
+    const order = { high: 0, medium: 1, low: 2 };
+    tasks.sort((a, b) => order[a.priority] - order[b.priority]);
+    renderTasks();
+  }
+
+  function sortChaos() {
+    tasks.sort(() => Math.random() - 0.5);
+    renderTasks();
+  }
+
+  function randomTask() {
+    const open = tasks.filter(t => !t.done);
+    if (open.length === 0) {
+      alert("Keine offenen Aufgaben – du bist frei! 🎉");
+      return;
+    }
+    const t = open[Math.floor(Math.random() * open.length)];
+    alert("Zufallsaufgabe für dich:\n\n" + (t.emoji || "") + " " + t.title);
+  }
+
+  function startFocusTimer() {
+    const open = tasks.filter(t => !t.done);
+    if (open.length === 0) {
+      alert("Keine offene Aufgabe für den Fokus‑Timer.");
+      return;
+    }
+    const titles = open.map(t => (t.emoji || "") + " " + t.title).join("\n");
+    const chosenTitle = prompt(
+      "Fokus‑Timer (25 Minuten)\n\nWähle eine Aufgabe (genauen Titel eingeben):\n\n" + titles
+    );
+    if (!chosenTitle) return;
+    const task = open.find(t => ((t.emoji || "") + " " + t.title).trim() === chosenTitle.trim() || t.title.trim() === chosenTitle.trim());
+    if (!task) {
+      alert("Aufgabe nicht gefunden.");
+      return;
+    }
+
+    if (focusInterval) clearInterval(focusInterval);
+    focusRemaining = 25 * 60; // 25 Minuten
+    // Für Tests kannst du hier z.B. 10 Sekunden einstellen:
+    // focusRemaining = 10;
+
+    timerBox.textContent = "Fokus auf: " + (task.emoji || "") + " " + task.title + " – verbleibend: " + formatTime(focusRemaining);
+    focusInterval = setInterval(() => {
+      focusRemaining--;
+      if (focusRemaining <= 0) {
+        clearInterval(focusInterval);
+        timerBox.textContent = "Fokus‑Session beendet! 🎯";
+        alert("Fokus‑Session beendet! 🎯");
+      } else {
+        timerBox.textContent = "Fokus auf: " + (task.emoji || "") + " " + task.title + " – verbleibend: " + formatTime(focusRemaining);
+      }
+    }, 1000);
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function exportHeroLog() {
+    const doneTasks = tasks.filter(t => t.done);
+    if (doneTasks.length === 0) {
+      heroTextarea.value = "Heute hast du dich gesammelt und vorbereitet – morgen beginnt das Abenteuer. 🌱";
+      return;
+    }
+    const lines = [];
+    lines.push("Heute hast du den Drachen der Prokrastination bekämpft. Deine Taten:");
+    doneTasks.forEach(t => {
+      const star = t.isChallenge ? "⭐" : "•";
+      lines.push(`${star} ${(t.emoji || "✅")} ${t.title}`);
+    });
+    lines.push("");
+    lines.push(`Level: ${level}, gesammelte XP: ${xp + (level - 1) * 100}`);
+    lines.push("Die Legende wächst weiter … ✨");
+    heroTextarea.value = lines.join("\n");
+  }
+
+  // --- Rendering ---
+  function renderTasks() {
+    taskList.innerHTML = "";
+    tasks.forEach(task => {
+      const li = document.createElement("li");
+      li.className = "task-item";
+      li.dataset.id = task.id;
+
+      if (task.done) li.classList.add("done");
+      if (task.isChallenge) li.classList.add("challenge");
+      if (task.isMystery) li.classList.add("mystery");
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = task.done;
+      checkbox.addEventListener("change", () => toggleDone(task.id));
+
+      const main = document.createElement("div");
+      main.className = "task-main";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "task-title";
+
+      if (task.emoji) {
+        const emojiSpan = document.createElement("span");
+        emojiSpan.className = "task-emoji";
+        emojiSpan.textContent = task.emoji;
+        titleRow.appendChild(emojiSpan);
+      }
+
+      const titleText = document.createElement("span");
+      titleText.className = "task-title-text";
+      titleText.textContent = task.isMystery && !task.done ? "Geheime Mystery‑Aufgabe 🔒" : task.title;
+      titleRow.appendChild(titleText);
+
+      main.appendChild(titleRow);
+
+      const meta = document.createElement("div");
+      meta.className = "task-meta";
+
+      const prioSpan = document.createElement("span");
+      prioSpan.className = "priority-pill priority-" + task.priority;
+      prioSpan.textContent =
+        task.priority === "high" ? "Dringend" :
+        task.priority === "medium" ? "Normal" : "Chillig";
+      meta.appendChild(prioSpan);
+
+      const dateSpan = document.createElement("span");
+      const d = new Date(task.createdAt);
+      dateSpan.textContent = "erstellt: " + d.toLocaleTimeString();
+      meta.appendChild(dateSpan);
+
+      if (task.isChallenge) {
+        const ch = document.createElement("span");
+        ch.textContent = "Tages‑Challenge ⭐ (doppelte XP)";
+        meta.appendChild(ch);
+      }
+
+      if (task.isMystery) {
+        const my = document.createElement("span");
+        my.textContent = "Mystery‑Task";
+        meta.appendChild(my);
+      }
+
+      main.appendChild(meta);
+
+      const actions = document.createElement("div");
+      actions.className = "task-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "secondary";
+      editBtn.textContent = "Bearbeiten";
+      editBtn.addEventListener("click", () => editTask(task.id));
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "secondary";
+      delBtn.textContent = "Löschen";
+      delBtn.addEventListener("click", () => deleteTask(task.id));
+
+      const prioSelect = document.createElement("select");
+      ["low","medium","high"].forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent =
+          p === "low" ? "niedrig" :
+          p === "medium" ? "mittel" : "hoch";
+        if (p === task.priority) opt.selected = true;
+        prioSelect.appendChild(opt);
+      });
+      prioSelect.addEventListener("change", e => changePriority(task.id, e.target.value));
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      actions.appendChild(prioSelect);
+
+      li.appendChild(checkbox);
+      li.appendChild(main);
+      li.appendChild(actions);
+
+      li.addEventListener("dblclick", () => editTask(task.id));
+
+      taskList.appendChild(li);
+    });
+  }
+
+  // --- Events ---
+  addTaskBtn.addEventListener("click", addTask);
+  taskInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") addTask();
+  });
+
+  sortDateBtn.addEventListener("click", sortByDate);
+  sortPriorityBtn.addEventListener("click", sortByPriority);
+  sortChaosBtn.addEventListener("click", sortChaos);
+  randomTaskBtn.addEventListener("click", randomTask);
+  startFocusBtn.addEventListener("click", startFocusTimer);
+  exportHeroBtn.addEventListener("click", exportHeroLog);
+
+  // Initial
+  updateXPUI();
+  updateStress();
+  chooseDailyChallenge();
+</script>
+</body>
+</html>
